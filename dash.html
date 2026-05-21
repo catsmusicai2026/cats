@@ -1,0 +1,1021 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cats Music AI – Dashboard</title>
+
+<style>
+body {
+  margin: 0;
+  font-family: "Segoe UI", Arial, sans-serif;
+  background: radial-gradient(circle at top, #04040a 0, #010109 45%, #000 100%);
+  color: #f5f5f5;
+}
+
+/* HEADER */
+header {
+  padding: 25px 20px;
+  text-align: center;
+  background: linear-gradient(135deg,#6a00ff,#ff0077);
+  color: white;
+  position: relative;
+  overflow: hidden;
+}
+
+header::before {
+  content: "";
+  position: absolute;
+  top: -50%;
+  left: -20%;
+  width: 200%;
+  height: 200%;
+  background: radial-gradient(circle, rgba(255,0,80,0.25), transparent 60%);
+  opacity: 0.8;
+}
+
+header > * { position: relative; z-index: 1; }
+
+header h1 {
+  font-size: 2.2rem;
+  margin: 0;
+  text-shadow: 0 0 10px #ff0050, 0 0 18px #00f2ea;
+}
+
+/* TABURI */
+.tabs {
+  display: flex;
+  justify-content: center;
+  margin-top: 15px;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.tab {
+  padding: 10px 20px;
+  background: #111120;
+  border-radius: 999px;
+  cursor: pointer;
+  border: 2px solid #ff0050;
+  box-shadow: 0 0 10px #ff0050 inset;
+  transition: 0.2s;
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.tab.active {
+  background: #ff0050;
+  box-shadow: 0 0 15px #ff0050, 0 0 20px #00f2ea;
+}
+
+/* SECTIONS */
+.section {
+  max-width: 1200px;
+  margin: 30px auto;
+  padding: 0 20px 40px;
+}
+
+/* CARDS */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(260px,1fr));
+  gap: 18px;
+  margin-top: 15px;
+}
+
+.card {
+  background: #111120;
+  padding: 16px 18px;
+  border-radius: 12px;
+  border: 1px solid #333;
+  box-shadow: 0 0 10px #ff0050 inset;
+  font-size: 0.9rem;
+}
+
+/* SEARCH */
+.search-box {
+  margin: 15px 0;
+  padding: 10px;
+  background: #111120;
+  border-radius: 10px;
+  border: 1px solid #00f2ea;
+  box-shadow: 0 0 10px #00f2ea inset;
+}
+
+.search-box input {
+  width: 100%;
+  padding: 10px;
+  border-radius: 8px;
+  border: none;
+  background: #080812;
+  color: #fff;
+  font-size: 1rem;
+}
+
+/* MELODIE EXPANDABILĂ */
+.melody-preview {
+  color: #ccc;
+  margin-bottom: 10px;
+}
+
+.melody-full {
+  max-height: 300px;
+  overflow-y: auto;
+  padding: 10px;
+  background: #080812;
+  border-radius: 10px;
+  border: 1px solid #333;
+  display: none;
+  white-space: pre-wrap;
+}
+
+.expand-btn {
+  margin-top: 10px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid #ff0050;
+  background: transparent;
+  color: #ff0050;
+  cursor: pointer;
+  font-size: 0.85rem;
+  transition: 0.2s;
+}
+
+.expand-btn:hover {
+  background: #ff0050;
+  color: #000;
+}
+
+/* LIVE SCROLL */
+#live-comments, #live-gifts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(260px,1fr));
+  gap: 18px;
+  margin-top: 15px;
+}
+
+.new-comment {
+  animation: flashNew 1s ease-out;
+}
+
+@keyframes flashNew {
+  0% { background: rgba(0,255,200,0.25); }
+  100% { background: transparent; }
+}
+
+.new-gift {
+  animation: flashGift 1s ease-out;
+}
+
+@keyframes flashGift {
+  0% { background: rgba(255,0,80,0.25); }
+  100% { background: transparent; }
+}
+
+/* POPUP WINNER */
+#winner-toast {
+  position: fixed;
+  bottom: 25px;
+  left: 50%;
+  transform: translateX(-50%) translateY(150%);
+  background: linear-gradient(135deg,#ff0050,#ff7a00);
+  padding: 18px 25px;
+  border-radius: 14px;
+  color: #fff;
+  font-weight: 700;
+  font-size: 1.1rem;
+  box-shadow: 0 0 20px #ff0050aa;
+  opacity: 0;
+  transition: all 0.5s ease;
+  z-index: 9999;
+}
+
+#winner-toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+.card a {
+  color: #ffd700;
+  text-decoration: underline;
+}
+
+.card a:hover {
+  color: #fff000;
+}
+</style>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+
+<header>
+  <h1>🐾 Cats Music AI – Dashboard</h1>
+  <p>Live • Istoric • Melodii • Tokenuri • Status</p>
+
+  <div class="tabs">
+    <div class="tab active" data-tab="live">🔴 Live</div>
+    <div class="tab" data-tab="history">📜 Istoric</div>
+    <div class="tab" data-tab="melodies">🎵 Melodii</div>
+    <div class="tab" data-tab="tokens">🔐 Tokenuri</div>
+    <div class="tab" data-tab="status">📊 Status</div>
+    <div class="tab" data-tab="stats">🏆 Statistici</div>
+  </div>
+</header>
+
+<div id="winner-toast"></div>
+
+<!-- LIVE -->
+<div id="live" class="section">
+  <h2>💬 Comentarii Live <span id="live-comments-count"></span></h2>
+  <div id="live-comments" class="cards"></div>
+
+  <h2>🎁 Cadouri Live <span id="live-gifts-coins"></span></h2>
+  <div id="live-gifts" class="cards"></div>
+
+  <h2>🔥 Trigger <span id="trigger-progress"></span></h2>
+</div>
+
+<!-- HISTORY -->
+<div id="history" class="section" style="display:none;">
+  <h2>📜 Istoric comentarii</h2>
+
+  <div class="search-box">
+    <input id="search-comments" placeholder="Caută în comentarii..." oninput="searchComments()">
+  </div>
+
+  <div id="history-comments" class="cards"></div>
+
+  <h2>🎁 Istoric cadouri</h2>
+
+  <div class="search-box">
+    <input id="search-gifts" placeholder="Caută în cadouri..." oninput="searchGifts()">
+  </div>
+
+  <div id="history-gifts" class="cards"></div>
+</div>
+
+<!-- MELODII -->
+<div id="melodies" class="section" style="display:none;">
+  <h2>🎵 Melodii generate</h2>
+
+  <div class="search-box">
+    <input id="search-melodies" placeholder="Caută în melodii..." oninput="searchMelodies()">
+  </div>
+
+  <div id="melodies-list" class="cards"></div>
+</div>
+
+<!-- TOKENURI -->
+<div id="tokens" class="section" style="display:none;">
+  <h2>🔐 Tokenuri</h2>
+
+  <button onclick="generateToken()" style="
+    padding:10px 20px;
+    border-radius:999px;
+    border:none;
+    background:#00f2ea;
+    color:#000;
+    font-weight:700;
+    cursor:pointer;
+    font-size:1rem;
+    margin-bottom:15px;
+  ">➕ Generează token</button>
+
+  <div id="generated-link"></div>
+
+  <div class="search-box">
+    <input id="search-tokens" placeholder="Caută în tokenuri..." oninput="searchTokens()">
+  </div>
+
+  <div id="tokens-list" class="cards"></div>
+</div>
+<!-- STATUS -->
+<div id="status" class="section" style="display:none;">
+  <h2>📊 Status sistem</h2>
+  <div id="status-box" class="cards"></div>
+
+  <h2>🪙 Coins totale</h2>
+  <div id="total-coins" class="card" style="max-width:300px;"></div>
+
+  <h2>🧭 Trip Coins</h2>
+  <div id="trip-coins" class="card" style="max-width:300px;"></div>
+
+  <button onclick="resetTrip()" style="
+    padding:10px 20px;
+    border-radius:999px;
+    border:none;
+    background:#ff0050;
+    color:#fff;
+    font-weight:700;
+    cursor:pointer;
+    font-size:1rem;
+    margin-top:10px;
+    box-shadow:0 0 12px #ff0050;
+  ">
+    🔄 Resetează Trip
+  </button>
+
+  <h2>👤 Schimbă TikTok Username</h2>
+  <input id="new-username" type="text" placeholder="Noul username" style="
+    padding:10px;
+    width:250px;
+    border-radius:8px;
+    border:1px solid #00f2ea;
+    background:#080812;
+    color:#fff;
+  ">
+  <button onclick="updateUsername()" style="
+    padding:10px 20px;
+    border-radius:999px;
+    border:none;
+    background:#00f2ea;
+    color:#000;
+    font-weight:700;
+    cursor:pointer;
+    font-size:1rem;
+    margin-left:10px;
+  ">Actualizează</button>
+
+  <p id="update-result" style="margin-top:10px; color:#00f2ea;"></p>
+
+  <h2>🎯 Schimbă COIN_THRESHOLD</h2>
+  <input id="new-threshold" type="number" placeholder="1500" style="
+    padding:10px;
+    width:250px;
+    border-radius:8px;
+    border:1px solid #ff0050;
+    background:#080812;
+    color:#fff;
+  ">
+
+  <button onclick="updateThreshold()" style="
+    padding:10px 20px;
+    border-radius:999px;
+    border:none;
+    background:#ff0050;
+    color:#fff;
+    font-weight:700;
+    cursor:pointer;
+    font-size:1rem;
+    margin-left:10px;
+    box-shadow:0 0 12px #ff0050;
+  ">Actualizează Threshold</button>
+
+  <p id="threshold-result" style="margin-top:10px; color:#ff0050;"></p>
+
+  <h2>⏸ Control Trigger</h2>
+
+  <button onclick="togglePause()" style="
+    padding:10px 20px;
+    border-radius:999px;
+    border:none;
+    background:#ffaa00;
+    color:#000;
+    font-weight:700;
+    cursor:pointer;
+    font-size:1rem;
+    margin-top:10px;
+    box-shadow:0 0 12px #ffaa00;
+  ">
+    ⏸ Pauză / ▶ Continuă
+  </button>
+
+  <button onclick="resetTrigger()" style="
+    padding:10px 20px;
+    border-radius:999px;
+    border:none;
+    background:#ff0050;
+    color:#fff;
+    font-weight:700;
+    cursor:pointer;
+    font-size:1rem;
+    margin-top:10px;
+    box-shadow:0 0 12px #ff0050;
+  ">
+    🔄 Reset Trigger
+  </button>
+
+  <button onclick="resetAll()" style="
+    padding:10px 20px;
+    border-radius:999px;
+    border:none;
+    background:#d400ff;
+    color:#fff;
+    font-weight:700;
+    cursor:pointer;
+    font-size:1rem;
+    margin-top:10px;
+    box-shadow:0 0 12px #d400ff;
+  ">
+    🧨 Reset ALL
+  </button>
+
+  <p id="mode-result" style="margin-top:10px; color:#00f2ea;"></p>
+
+  <h2>📈 Activitate Live (comentarii / cadouri)</h2>
+  <canvas id="activityChart" style="max-height:300px;"></canvas>
+
+<h2>⏱ Setează începutul sesiunii live</h2>
+
+<input type="datetime-local" id="live-start" style="
+  padding:10px;
+  width:250px;
+  border-radius:8px;
+  border:1px solid #00f2ea;
+  background:#080812;
+  color:#fff;
+">
+
+<button onclick="saveLiveStart()" style="
+  padding:10px 20px;
+  border-radius:999px;
+  border:none;
+  background:#00f2ea;
+  color:#000;
+  font-weight:700;
+  cursor:pointer;
+  font-size:1rem;
+  margin-left:10px;
+">
+  Salvează
+</button>
+
+<p id="live-start-result" style="margin-top:10px; color:#00f2ea;"></p>
+
+</div>
+
+<!-- 🏆 STATISTICI -->
+<div id="stats" class="section" style="display:none;">
+  <h2>🏆 Top 10 Donatori</h2>
+  <div id="top-users" class="cards"></div>
+
+  <h2>🔍 Caută utilizator</h2>
+  <div class="search-box">
+    <input id="search-user" placeholder="Caută după user_id..." oninput="searchUserStats()">
+  </div>
+
+  <div id="user-search-result" class="cards"></div>
+</div>
+
+<script>
+const BACKEND = "https://catsmusicai.go.ro";
+
+let lastCommentTime = 0;
+let lastGiftTime = 0;
+let lastWinnerTimestamp = null;
+
+/* UPDATE USERNAME */
+async function updateUsername() {
+  const username = document.getElementById("new-username").value;
+
+  const formData = new FormData();
+  formData.append("tiktok_username", username);
+
+  const res = await fetch(`${BACKEND}/update-env`, {
+    method: "POST",
+    body: formData
+  });
+
+  const data = await res.json();
+  document.getElementById("update-result").textContent =
+    "Username actualizat: " + data.username;
+}
+
+/* UPDATE COIN_THRESHOLD */
+async function updateThreshold() {
+  const value = document.getElementById("new-threshold").value;
+
+  const formData = new FormData();
+  formData.append("coin_threshold", value);
+
+  const res = await fetch(`${BACKEND}/update-threshold`, {
+    method: "POST",
+    body: formData
+  });
+
+  const data = await res.json();
+  document.getElementById("threshold-result").textContent =
+    "Threshold actualizat: " + data.coin_threshold;
+}
+/* TAB SWITCHING */
+document.querySelectorAll(".tab").forEach(tab => {
+  tab.addEventListener("click", () => {
+    const target = tab.getAttribute("data-tab");
+
+    document.querySelectorAll(".section").forEach(s => s.style.display = "none");
+    document.getElementById(target).style.display = "block";
+
+    document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+    tab.classList.add("active");
+
+    if (target === "history") loadHistory();
+    if (target === "melodies") loadMelodies();
+    if (target === "tokens") loadTokens();
+    if (target === "status") loadStatus();
+    if (target === "stats") loadStats();
+  });
+});
+
+/* POPUP WINNER */
+function showWinnerToast(user, token) {
+  const toast = document.getElementById("winner-toast");
+  toast.innerHTML = `🏆 Câștigător: @${user} • Token: ${token}`;
+  toast.classList.add("show");
+
+  setTimeout(() => toast.classList.remove("show"), 5000);
+}
+
+/* CHECK LATEST WINNER */
+async function checkWinner() {
+  try {
+    const data = await fetch(`${BACKEND}/winner-latest`).then(r => r.json());
+    if (!data.winner) return;
+
+    if (lastWinnerTimestamp === null) {
+      lastWinnerTimestamp = data.timestamp;
+      return;
+    }
+
+    if (data.timestamp !== lastWinnerTimestamp) {
+      lastWinnerTimestamp = data.timestamp;
+      showWinnerToast(data.user, data.token);
+    }
+  } catch (e) {}
+}
+
+/* TRIGGER */
+async function updateTrigger() {
+  try {
+    const trig = await fetch(`${BACKEND}/trigger`).then(r => r.json());
+    document.getElementById("trigger-progress").textContent =
+      `${trig.progress} / ${trig.threshold}`;
+  } catch (e) {}
+}
+
+/* LIVE UPDATE */
+async function updateLive() {
+  try {
+    let comments = await fetch(`${BACKEND}/comments`).then(r => r.json());
+    let gifts = await fetch(`${BACKEND}/gifts`).then(r => r.json());
+
+    comments = comments.slice(0, 12);
+    gifts = gifts.slice(0, 20);
+
+    document.getElementById("live-comments-count").textContent =
+      `(${comments.length})`;
+
+    let totalCoins = gifts.reduce((sum, g) => sum + (g.coins || 0), 0);
+    document.getElementById("live-gifts-coins").textContent =
+      `(${totalCoins} coins)`;
+
+    document.getElementById("live-comments").innerHTML =
+      comments.map(c => `
+        <div class="card ${c.timestamp > lastCommentTime ? "new-comment" : ""}">
+          <h3 style="color:#00ff99;">@${c.user}</h3>
+          <p>${c.comment}</p>
+          <small>${new Date(c.timestamp).toLocaleString()}</small>
+        </div>
+      `).join("");
+
+    if (comments.length > 0)
+      lastCommentTime = comments[0].timestamp;
+
+    document.getElementById("live-gifts").innerHTML =
+      gifts.map(g => `
+        <div class="card ${g.timestamp > lastGiftTime ? "new-gift" : ""}">
+          <h3 style="color:#00ff99;">@${g.user}</h3>
+          <p>🎁 ${g.gift} × ${g.count} (${g.coins} coins)</p>
+          <small>${new Date(g.timestamp).toLocaleString()}</small>
+        </div>
+      `).join("");
+
+    if (gifts.length > 0)
+      lastGiftTime = gifts[0].timestamp;
+
+    updateTrigger();
+
+  } catch (e) {}
+}
+
+/* HISTORY */
+async function loadHistory() {
+  try {
+    const comments = await fetch(`${BACKEND}/comments`).then(r => r.json());
+    const gifts = await fetch(`${BACKEND}/gifts`).then(r => r.json());
+
+    window._comments = comments;
+    window._gifts = gifts;
+
+    searchComments();
+    searchGifts();
+  } catch (e) {}
+}
+
+function searchComments() {
+  if (!window._comments) return;
+  const q = document.getElementById("search-comments").value.toLowerCase();
+
+  const filtered = window._comments.filter(c =>
+    c.comment.toLowerCase().includes(q) ||
+    c.user.toLowerCase().includes(q)
+  );
+
+  document.getElementById("history-comments").innerHTML =
+    filtered.map(c => `
+      <div class="card">
+        <h3 style="color:#00ff99;">@${c.user}</h3>
+        <p>${c.comment}</p>
+        <small>${new Date(c.timestamp).toLocaleString()}</small>
+      </div>
+    `).join("");
+}
+
+function searchGifts() {
+  if (!window._gifts) return;
+  const q = document.getElementById("search-gifts").value.toLowerCase();
+
+  const filtered = window._gifts.filter(g =>
+    g.gift.toLowerCase().includes(q) ||
+    g.user.toLowerCase().includes(q)
+  );
+
+  document.getElementById("history-gifts").innerHTML =
+    filtered.map(g => `
+      <div class="card">
+        <h3 style="color:#00ff99;">@${g.user}</h3>
+        <p>🎁 ${g.gift} × ${g.count} (${g.coins} coins)</p>
+        <small>${new Date(g.timestamp).toLocaleString()}</small>
+      </div>
+    `).join("");
+}
+
+/* MELODII */
+async function loadMelodies() {
+  try {
+    const melodies = await fetch(`${BACKEND}/melodies`).then(r => r.json());
+    window._melodies = melodies;
+    searchMelodies();
+  } catch (e) {}
+}
+
+function formatUser(u) {
+  if (!u) return "-";
+  if (u === "manual_token") return "generat de zeul Adi";
+  return u;
+}
+
+function searchMelodies() {
+  if (!window._melodies) return;
+  const q = document.getElementById("search-melodies").value.toLowerCase();
+
+  const filtered = window._melodies.filter(m =>
+    (m.melodie_text || "").toLowerCase().includes(q) ||
+    (m.token || "").toLowerCase().includes(q) ||
+    formatUser(m.winner_user).toLowerCase().includes(q)
+  );
+
+  document.getElementById("melodies-list").innerHTML =
+    filtered.map(m => `
+      <div class="card">
+        <h3 style="color:#00ff99;">@${formatUser(m.winner_user)}</h3>
+        <p style="color:#ccc;">Token: ${m.token.toLowerCase()}</p>
+
+        <p style="color:#ffcc00;">Ocazie & Gen</p>
+        <p style="color:#ffd966;">${m.preferences || "-"}</p>
+
+        <p style="color:#ffcc00;">Poveste</p>
+        <p style="color:#ffd966;">${m.story || "-"}</p>
+
+        <p style="color:#ffcc00;">Generat la</p>
+        <p style="color:#ffd966;">${m.generated_at ? new Date(m.generated_at).toLocaleString("ro-RO") : "-"}</p>
+
+        <hr style="border-color:#333; margin:15px 0;">
+
+        <div class="melody-preview">${(m.melodie_text || "").substring(0,200)}...</div>
+
+        <div class="melody-full" id="full-${m.token}">
+          ${m.melodie_text || ""}
+        </div>
+
+        <button class="expand-btn" onclick="toggleMelody('${m.token}')">
+          Vezi melodia completă
+        </button>
+      </div>
+    `).join("");
+}
+
+function toggleMelody(token) {
+  const box = document.getElementById(`full-${token}`);
+  const btn = box.nextElementSibling;
+
+  if (box.style.display === "none" || box.style.display === "") {
+    box.style.display = "block";
+    btn.textContent = "Ascunde melodia";
+  } else {
+    box.style.display = "none";
+    btn.textContent = "Vezi melodia completă";
+  }
+}
+
+/* TOKENURI */
+async function loadTokens() {
+  try {
+    const tokens = await fetch(`${BACKEND}/unused-tokens`).then(r => r.json());
+    window._tokens = tokens;
+    searchTokens();
+  } catch (e) {}
+}
+
+function searchTokens() {
+  if (!window._tokens) return;
+  const q = document.getElementById("search-tokens").value.toLowerCase();
+
+  const filtered = window._tokens.filter(t =>
+    t.token.toLowerCase().includes(q) ||
+    formatUser(t.winner_user).toLowerCase().includes(q)
+  );
+
+  document.getElementById("tokens-list").innerHTML =
+    filtered.map(t => {
+      const link = `${BACKEND}/link.html?token=${t.token}`;
+      const ts = t.created_at ? new Date(t.created_at).toLocaleString("ro-RO") : "";
+
+      return `
+        <div class="card">
+          <h3 style="color:#00ff99;">@${formatUser(t.winner_user)}</h3>
+          <p style="color:#ccc;">Token: ${t.token.toLowerCase()}</p>
+          <p>Data: ${ts}</p>
+
+          <p>Link:</p>
+          <textarea readonly onclick="this.select()" style="
+            width:100%;
+            padding:10px;
+            border-radius:8px;
+            background:#080812;
+            color:#fff;
+            border:1px solid #333;
+            font-family:monospace;
+            font-size:0.85rem;
+            resize:none;
+            word-break:break-all;
+          ">${link}</textarea>
+        </div>
+      `;
+    }).join("");
+}
+
+async function generateToken() {
+  try {
+    const r = await fetch(`${BACKEND}/generate-token`, { method: "POST" });
+    const d = await r.json();
+
+    const link = `${BACKEND}/link.html?token=${d.token}`;
+
+    document.getElementById("generated-link").innerHTML = `
+      <div class="card">
+        <p>Token generat:</p>
+        <textarea readonly onclick="this.select()" style="
+          width:100%;
+          padding:10px;
+          border-radius:8px;
+          background:#080812;
+          color:#fff;
+          border:1px solid #333;
+          font-family:monospace;
+          font-size:0.85rem;
+          resize:none;
+          word-break:break-all;
+        ">${link}</textarea>
+      </div>
+    `;
+
+    loadTokens();
+  } catch (e) {}
+}
+
+/* STATUS */
+let chart = null;
+let chartData = { labels: [], comments: [], gifts: [] };
+
+async function loadStatus() {
+  try {
+    const status = await fetch(`${BACKEND}/status`).then(r => r.json());
+    const nas = await fetch(`${BACKEND}/nas-space`).then(r => r.json());
+
+    document.getElementById("status-box").innerHTML = `
+      <div class="card">
+        <h3>⏱ Uptime</h3>
+        <p>${status.uptime_human}</p>
+      </div>
+      <div class="card">
+        <h3>💻 Load Average</h3>
+        <p>${status.load.join(", ")}</p>
+      </div>
+      <div class="card">
+        <h3>🗄 NAS Space</h3>
+        <p>${nas.free} GB liberi / ${nas.total} GB total</p>
+      </div>
+    `;
+
+    loadCoins();
+
+    if (!chart) initChart();
+  } catch (e) {}
+}
+
+/* COINS COUNTERS */
+async function loadCoins() {
+  try {
+    const total = await fetch(`${BACKEND}/coins/total`).then(r => r.json());
+    const trip = await fetch(`${BACKEND}/coins/trip`).then(r => r.json());
+
+    document.getElementById("total-coins").innerHTML =
+      `<h3 style="color:#00f2ea;">${total.total} coins</h3>`;
+
+    document.getElementById("trip-coins").innerHTML =
+      `<h3 style="color:#ffd700;">${trip.trip} coins</h3>`;
+  } catch (e) {}
+}
+
+async function resetTrip() {
+  try {
+    await fetch(`${BACKEND}/coins/trip/reset`, { method: "POST" });
+    loadCoins();
+  } catch (e) {}
+}
+
+/* CONTROL BUTTONS */
+async function togglePause() {
+  try {
+    const r = await fetch(`${BACKEND}/control/pause-toggle`, { method: "POST" });
+    const d = await r.json();
+    document.getElementById("mode-result").textContent =
+      d.paused ? "⏸ Trigger oprit" : "▶ Trigger pornit";
+  } catch (e) {}
+}
+
+async function resetTrigger() {
+  try {
+    await fetch(`${BACKEND}/control/reset-trigger`, { method: "POST" });
+    document.getElementById("mode-result").textContent = "Trigger resetat!";
+  } catch (e) {}
+}
+
+async function resetAll() {
+  try {
+    await fetch(`${BACKEND}/control/reset-all`, { method: "POST" });
+    document.getElementById("mode-result").textContent =
+      "Toate contoarele au fost resetate!";
+  } catch (e) {}
+}
+
+/* CHART */
+function initChart() {
+  const ctx = document.getElementById("activityChart").getContext("2d");
+  chart = new Chart(ctx, {
+    type: "line",
+    data: {
+      labels: chartData.labels,
+      datasets: [
+        {
+          label: "Comentarii",
+          data: chartData.comments,
+          borderColor: "#00f2ea",
+          backgroundColor: "rgba(0,242,234,0.15)",
+          tension: 0.3
+        },
+        {
+          label: "Cadouri",
+          data: chartData.gifts,
+          borderColor: "#ff0050",
+          backgroundColor: "rgba(255,0,80,0.15)",
+          tension: 0.3
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      animation: false,
+      plugins: {
+        legend: { labels: { color: "#fff" } }
+      },
+      scales: {
+        x: { display: false },
+        y: { ticks: { color: "#fff" } }
+      }
+    }
+  });
+
+  setInterval(updateChart, 3000);
+}
+
+async function updateChart() {
+  try {
+    const comments = await fetch(`${BACKEND}/comments`).then(r => r.json());
+    const gifts = await fetch(`${BACKEND}/gifts`).then(r => r.json());
+
+    const now = new Date().toLocaleTimeString("ro-RO");
+
+    chartData.labels.push(now);
+    chartData.comments.push(comments.length);
+    chartData.gifts.push(gifts.length);
+
+    if (chartData.labels.length > 20) {
+      chartData.labels.shift();
+      chartData.comments.shift();
+      chartData.gifts.shift();
+    }
+
+    chart.update();
+  } catch (e) {}
+}
+
+/* 🏆 STATISTICI */
+async function loadStats() {
+  try {
+    const top = await fetch(`${BACKEND}/stats/top`).then(r => r.json());
+
+    document.getElementById("top-users").innerHTML =
+      top.map(u => `
+        <div class="card">
+          <h3>@${u.tiktok_user_id}</h3>
+          <p>🌹 Trandafiri: ${u.total_roses}</p>
+          <p>💰 Coins: ${u.total_coins}</p>
+          <small>${new Date(u.last_update).toLocaleString()}</small>
+        </div>
+      `).join("");
+  } catch (e) {}
+}
+
+async function saveLiveStart() {
+  const ts = document.getElementById("live-start").value;
+
+  const res = await fetch(`${BACKEND}/live/set-start`, {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({timestamp: ts})
+  });
+
+  const data = await res.json();
+  document.getElementById("live-start-result").textContent =
+    "Timpul de start a fost setat!";
+}
+
+
+async function searchUserStats() {
+  const q = document.getElementById("search-user").value.trim();
+  const box = document.getElementById("user-search-result");
+
+  if (!q) {
+    box.innerHTML = "";
+    return;
+  }
+
+  try {
+    const data = await fetch(`${BACKEND}/stats/user/${q}`).then(r => r.json());
+
+    if (data.suggestions) {
+      box.innerHTML = data.suggestions
+        .map(u => `<div class="card suggestion" onclick="selectUser('${u}')">@${u}</div>`)
+        .join("");
+      return;
+    }
+
+    if (data.tiktok_user_id) {
+      box.innerHTML = `
+        <div class="card">
+          <h3>@${data.tiktok_user_id}</h3>
+          <p>🌹 Trandafiri: ${data.total_roses}</p>
+          <p>💰 Coins: ${data.total_coins}</p>
+          <small>${new Date(data.last_update).toLocaleString()}</small>
+        </div>
+      `;
+      return;
+    }
+
+    box.innerHTML = `<div class="card"><p>Niciun rezultat.</p></div>`;
+
+  } catch (e) {}
+}
+
+function selectUser(u) {
+  document.getElementById("search-user").value = u;
+  searchUserStats();
+}
+
+/* INTERVALE LIVE */
+setInterval(updateLive, 1000);
+setInterval(checkWinner, 1000);
+setInterval(updateTrigger, 1000);
+setInterval(loadCoins, 1000);
+
+updateLive();
+checkWinner();
+updateTrigger();
+loadCoins();
+</script>
+
+</body>
+</html>
